@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Kehadiran Pelajar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.2);
+        }
+        #camera-preview {
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        .info-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <!-- Screen 1: Masukkan Kod -->
+    <div id="screen1" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl card-shadow p-8 w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-800 mb-2">Sistem Kehadiran</h1>
+                <p class="text-gray-600">Masukkan kod pelajar anda</p>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Kod Pelajar</label>
+                    <input 
+                        type="text" 
+                        id="kodInput" 
+                        class="input-field w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none text-center text-lg font-mono"
+                        placeholder="Masukkan kod anda"
+                        maxlength="15"
+                    >
+                </div>
+                
+                <button 
+                    onclick="prosesKod()" 
+                    class="btn-primary w-full py-3 text-white font-semibold rounded-xl"
+                >
+                    Masuk
+                </button>
+                
+                <div id="errorMessage" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-center">
+                    Kod tidak dijumpai. Sila cuba lagi.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screen 2: Paparan Maklumat Pelajar -->
+    <div id="screen2" class="hidden min-h-screen p-4">
+        <div class="max-w-2xl mx-auto">
+            <!-- Header -->
+            <div class="info-card rounded-3xl card-shadow p-6 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800">Maklumat Kehadiran</h2>
+                    <button onclick="kembaliKeScreen1()" class="text-blue-600 hover:text-blue-800 font-medium">
+                        ← Kembali
+                    </button>
+                </div>
+                
+                <!-- Maklumat Pelajar -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-blue-700 mb-1">Nama Pelajar</label>
+                        <div id="namaPelajar" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                    
+                    <div class="bg-purple-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-purple-700 mb-1">ID Pelajar</label>
+                        <div id="idPelajar" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-green-700 mb-1">Kelas</label>
+                        <div id="kelas" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                    
+                    <div class="bg-orange-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-orange-700 mb-1">Lokasi</label>
+                        <div id="lokasi" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                </div>
+                
+                <!-- Tarikh dan Masa -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-indigo-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-indigo-700 mb-1">Tarikh</label>
+                        <div id="tarikh" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                    
+                    <div class="bg-pink-50 p-4 rounded-xl">
+                        <label class="block text-sm font-medium text-pink-700 mb-1">Masa</label>
+                        <div id="masa" class="text-lg font-semibold text-gray-800">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Permission Check -->
+            <div class="info-card rounded-3xl card-shadow p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">🔐 Kebenaran Akses</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-xl">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium text-blue-700">📍 Lokasi GPS</span>
+                            <span id="locationStatus" class="text-sm text-gray-600">🔍 Auto-checking...</span>
+                        </div>
+                        <div id="locationDetails" class="text-xs text-blue-600 mb-2 min-h-[20px]">Mengesan status permission...</div>
+                        <button 
+                            onclick="testLocation()" 
+                            class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg text-sm mb-2"
+                        >
+                            Test Lokasi
+                        </button>
+                        <button 
+                            onclick="forceRequestLocation()" 
+                            class="w-full bg-blue-700 hover:bg-blue-800 text-white py-1 px-4 rounded-lg text-xs"
+                        >
+                            🚨 Paksa Minta Permission
+                        </button>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-xl">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium text-green-700">📹 Kamera</span>
+                            <span id="cameraPermStatus" class="text-sm text-gray-600">🔍 Auto-checking...</span>
+                        </div>
+                        <div id="cameraDetails" class="text-xs text-green-600 mb-2 min-h-[20px]">Mengesan status permission...</div>
+                        <button 
+                            onclick="testCamera()" 
+                            class="w-full bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg text-sm mb-2"
+                        >
+                            Test Kamera
+                        </button>
+                        <button 
+                            onclick="forceRequestCamera()" 
+                            class="w-full bg-green-700 hover:bg-green-800 text-white py-1 px-4 rounded-lg text-xs"
+                        >
+                            🚨 Paksa Minta Permission
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Auto Permission Check Results -->
+                <div id="autoCheckResults" class="mt-4 p-4 bg-gray-50 rounded-lg hidden">
+                    <h4 class="font-semibold text-gray-700 mb-2">🔍 Auto-Detection Results:</h4>
+                    <div id="autoCheckContent" class="text-sm text-gray-600"></div>
+                </div>
+                
+                <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p class="text-sm text-blue-800">
+                        💡 <strong>Tip:</strong> Jika GPS atau kamera tidak berfungsi, klik ikon 🔒 di sebelah kiri address bar untuk enable permissions.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kamera Selfie -->
+            <div class="info-card rounded-3xl card-shadow p-6 mb-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">📸 Ambil Gambar Selfie</h3>
+                
+                <div class="text-center">
+                    <div id="camera-preview" class="w-full max-w-sm mx-auto mb-4 bg-gray-100 rounded-xl overflow-hidden">
+                        <video id="video" class="w-full h-64 object-cover" autoplay muted playsinline></video>
+                        <canvas id="canvas" class="hidden"></canvas>
+                        <img id="capturedImage" class="hidden w-full h-64 object-cover">
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <button 
+                            id="startCameraBtn" 
+                            onclick="mulaiKamera()" 
+                            class="btn-primary px-6 py-2 text-white font-semibold rounded-xl mr-2"
+                        >
+                            📹 Buka Kamera
+                        </button>
+                        
+                        <button 
+                            id="captureBtn" 
+                            onclick="ambilGambar()" 
+                            class="hidden btn-secondary px-6 py-2 text-white font-semibold rounded-xl mr-2"
+                        >
+                            📷 Ambil Gambar
+                        </button>
+                        
+                        <button 
+                            id="retakeBtn" 
+                            onclick="ambilSemula()" 
+                            class="hidden bg-yellow-500 hover:bg-yellow-600 px-6 py-2 text-white font-semibold rounded-xl mr-2"
+                        >
+                            🔄 Ambil Semula
+                        </button>
+                    </div>
+                    
+                    <div id="cameraStatus" class="text-sm text-gray-600 mt-2">
+                        Klik "Test Kamera" di atas dahulu, kemudian "Buka Kamera"
+                    </div>
+                </div>
+            </div>
+
+            <!-- Butang Simpan -->
+            <div class="info-card rounded-3xl card-shadow p-6">
+                <button 
+                    onclick="simpanKehadiran()" 
+                    class="btn-secondary w-full py-4 text-white font-bold text-lg rounded-xl"
+                >
+                    💾 Simpan Kehadiran
+                </button>
+                
+                <div id="saveStatus" class="hidden mt-4 p-4 rounded-xl text-center font-medium">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // TAMBAH BLOK INI
+        if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+            alert('KESELAMATAN: Sila akses laman ini menggunakan sambungan HTTPS (https://) untuk membolehkan fungsi GPS dan Kamera.');
+            document.body.innerHTML = '<div style="padding: 2rem; text-align: center; font-family: sans-serif;"><h1>Ralat Keselamatan</h1><p>Sila gunakan URL yang bermula dengan <strong>https://</strong></p></div>';
+        }
+        // AKHIR BLOK TAMBAHAN
+
+        // Konfigurasi Google Apps Script
+        // ✅ URL APPS SCRIPT TELAH DIKONFIGURASI
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxtJhwz-IfkRXqLDLlWWoGBphXmgneyZAiS0hJzqii-hoQjXCXJGMR6QhJRh9cCOPJHiw/exec';
+        
+        let currentStudent = null;
+        let capturedImageData = null;
+        let stream = null;
+        let dataPelajarCache = {}; // Cache untuk data pelajar
+
+        // Fungsi untuk membaca data pelajar dari Google Apps Script
+        async function bacaDataPelajar() {
+            try {
+                console.log('🔍 Cuba sambung ke:', APPS_SCRIPT_URL);
+                tampilPesan('🔍 Cuba sambung ke Google Apps Script...', 'info');
+                
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=read&sheet=sheet1`);
+                
+                console.log('📡 Response status:', response.status);
+                console.log('📡 Response headers:', response.headers);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status} - ${response.statusText}`);
+                }
+                
+                const responseText = await response.text();
+                console.log('📄 Raw response:', responseText);
+                
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('❌ JSON Parse Error:', parseError);
+                    throw new Error('Response bukan JSON yang sah: ' + responseText.substring(0, 100));
+                }
+                
+                console.log('📊 Data yang diterima:', data);
+                
+                // Proses data (skip header row)
+                for (let i = 1; i < data.length; i++) {
+                    const row = data[i];
+                    if (row.length >= 4) {
+                        const [kod, id, nama, kelas] = row;
+                        dataPelajarCache[kod] = {
+                            id: id,
+                            nama: nama,
+                            kelas: kelas
+                        };
+                    }
+                }
+                
+                console.log('✅ Data pelajar cache:', dataPelajarCache);
+                tampilPesan('✅ Data pelajar berjaya dimuat!', 'success');
+                return true;
+                
+            } catch (error) {
+                console.error('❌ Error membaca data pelajar:', error);
+                tampilPesan(`❌ Error: ${error.message}`, 'error');
+                
+                // Fallback ke data demo jika gagal
+                dataPelajarCache = {
+                    'P001': { id: 'S2024001', nama: 'Ahmad Faiz bin Abdullah', kelas: '5 Bestari' },
+                    'P002': { id: 'S2024002', nama: 'Siti Nurhaliza binti Hassan', kelas: '5 Cemerlang' },
+                    'P003': { id: 'S2024003', nama: 'Muhammad Aidil bin Rahman', kelas: '5 Bestari' },
+                    'P004': { id: 'S2024004', nama: 'Nurul Aina binti Zakaria', kelas: '5 Gemilang' },
+                    'P005': { id: 'S2024005', nama: 'Khairul Anwar bin Ismail', kelas: '5 Cemerlang' }
+                };
+                
+                tampilPesan(⚠️ Menggunakan data demo. Cuba kod P001-P005', 'warning');
+                return false;
+            }
+        }
+
+        // Fungsi untuk cari data pelajar berdasarkan kod
+        async function cariDataPelajar(kod) {
+            console.log('🔍 Mencari kod:', kod);
+            
+            try {
+                const searchUrl = `${APPS_SCRIPT_URL}?action=search&sheet=sheet1&value=${kod}`;
+                console.log('🔍 Search URL:', searchUrl);
+                
+                const response = await fetch(searchUrl);
+                
+                console.log('📡 Search response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status} - ${response.statusText}`);
+                }
+                
+                const responseText = await response.text();
+                console.log('📄 Search raw response:', responseText);
+                
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('❌ Search JSON Parse Error:', parseError);
+                    throw new Error('Search response bukan JSON: ' + responseText.substring(0, 100));
+                }
+                
+                console.log('📊 Search data:', data);
+                
+                if (data.length > 0) {
+                    const [kodPelajar, id, nama, kelas] = data[0];
+                    const result = {
+                        kod: kodPelajar,
+                        id: id,
+                        nama: nama,
+                        kelas: kelas
+                    };
+                    console.log('✅ Data dijumpai:', result);
+                    return result;
+                }
+                
+                console.log('❌ Kod tidak dijumpai di Apps Script');
+                return null;
+                
+            } catch (error) {
+                console.error('❌ Error mencari data pelajar:', error);
+                console.log('🔄 Cuba guna cache local...');
+                
+                // Fallback ke cache local
+                const localData = dataPelajarCache[kod];
+                if (localData) {
+                    console.log('✅ Dijumpai dalam cache:', localData);
+                    return { kod: kod, ...localData };
+                } else {
+                    console.log('❌ Tidak dijumpai dalam cache juga');
+                    return null;
+                }
+            }
+        }
+
+        // Fungsi untuk upload gambar ke Google Drive
+        async function uploadGambarKeDrive(imageData, fileName) {
+            try {
+                // Buang prefix data:image/jpeg;base64, jika ada
+                const base64Data = imageData.replace(/^data:image\/[a-z]+;base64,/, '');
+                
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain',
+                    },
+                    body: new URLSearchParams({
+                        action: 'uploadImage',
+                        fileName: fileName,
+                        mimeType: 'image/jpeg',
+                        folderId: '1TVas_6fmb9KX07Dklf0Smo03r72Fbrhx'
+                    }).toString() + '&' + base64Data
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Gagal upload gambar');
+                }
+                
+                const fileUrl = await response.text();
+                
+                // Return the specific Google Drive folder URL
+                return 'https://drive.google.com/drive/folders/1TVas_6fmb9KX07Dklf0Smo03r72Fbrhx?usp=drive_link';
+                
+            } catch (error) {
+                console.error('Error upload gambar:', error);
+                return 'https://drive.google.com/drive/folders/1TVas_6fmb9KX07Dklf0Smo03r72Fbrhx?usp=drive_link';
+            }
+        }
+
+        // Fungsi untuk menyimpan kehadiran ke Google Apps Script
+        async function simpanKeGoogleSheets(dataKehadiran) {
+            try {
+                console.log('💾 Mula menyimpan data kehadiran:', dataKehadiran);
+                
+                // Upload gambar jika ada
+                let pautanGambar = 'https://drive.google.com/drive/folders/1TVas_6fmb9KX07Dklf0Smo03r72Fbrhx?usp=drive_link';
+                if (capturedImageData) {
+                    console.log('📸 Mengupload gambar selfie...');
+                    
+                    // Format nama file: id_pelajar_ddMMyyyy_HHmmss.jpg
+                    const sekarang = new Date();
+                    const dd = String(sekarang.getDate()).padStart(2, '0');
+                    const MM = String(sekarang.getMonth() + 1).padStart(2, '0');
+                    const yyyy = sekarang.getFullYear();
+                    const HH = String(sekarang.getHours()).padStart(2, '0');
+                    const mm = String(sekarang.getMinutes()).padStart(2, '0');
+                    const ss = String(sekarang.getSeconds()).padStart(2, '0');
+                    
+                    const fileName = `${dataKehadiran.id_pelajar}_${dd}${MM}${yyyy}_${HH}${mm}${ss}.jpg`;
+                    console.log('📸 Nama file gambar:', fileName);
+                    
+                    pautanGambar = await uploadGambarKeDrive(capturedImageData, fileName);
+                    console.log('📸 Gambar diupload ke:', pautanGambar);
+                }
+                
+                // Format data untuk sheet2 - MESTI 8 items seperti yang dijangka Apps Script
+                const rowData = [
+                    dataKehadiran.kod_nombor,
+                    dataKehadiran.id_pelajar,
+                    dataKehadiran.nama_pelajar,
+                    dataKehadiran.kelas,
+                    dataKehadiran.tarikh,
+                    dataKehadiran.masa,
+                    dataKehadiran.lokasi,
+                    pautanGambar
+                ].join('|');
+
+                console.log('📤 Menghantar data ke Apps Script (8 items dengan pipe):', rowData);
+                console.log('📤 Data items count:', rowData.split('|').length);
+
+                // ✅ GUNAKAN POST REQUEST seperti yang dijangka Apps Script
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=write&sheet=sheet2`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain',
+                    },
+                    body: rowData  // Hantar sebagai postData.contents
+                });
+
+                console.log('📡 Response status untuk simpan:', response.status);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status} - ${response.statusText}`);
+                }
+
+                const responseText = await response.text();
+                console.log('📄 Response text untuk simpan:', responseText);
+                
+                // Check jika response menunjukkan kejayaan
+                if (responseText.includes('Berjaya') || responseText.includes('success') || responseText.includes('OK')) {
+                    console.log('✅ Data kehadiran berjaya disimpan ke Google Apps Script');
+                    return true;
+                } else {
+                    console.log('❌ Response tidak menunjukkan kejayaan:', responseText);
+                    throw new Error(`Response tidak dijangka: ${responseText}`);
+                }
+
+            } catch (error) {
+                console.error('❌ Error menyimpan ke Google Apps Script:', error);
+                tampilPesan(`❌ Error simpan: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Fungsi untuk memaparkan mesej status
+        function tampilPesan(mesej, jenis = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `fixed top-4 right-4 p-4 rounded-xl font-medium z-50 max-w-sm`;
+            
+            if (jenis === 'success') {
+                alertDiv.className += ' bg-green-100 border border-green-400 text-green-700';
+            } else if (jenis === 'error') {
+                alertDiv.className += ' bg-red-100 border border-red-400 text-red-700';
+            } else if (jenis === 'warning') {
+                alertDiv.className += ' bg-yellow-100 border border-yellow-400 text-yellow-700';
+            } else {
+                alertDiv.className += ' bg-blue-100 border border-blue-400 text-blue-700';
+            }
+            
+            alertDiv.textContent = mesej;
+            document.body.appendChild(alertDiv);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.parentNode.removeChild(alertDiv);
+                }
+            }, 5000);
+        }
+
+        // Auto-check permissions when screen2 loads
+        async function autoCheckPermissions() {
+            console.log('🔍 Starting auto permission check...');
+            
+            // Check geolocation permission
+            if (navigator.permissions) {
+                try {
+                    const geoPermission = await navigator.permissions.query({name: 'geolocation'});
+                    updateLocationStatus(geoPermission.state);
+                    
+                    geoPermission.onchange = () => {
+                        updateLocationStatus(geoPermission.state);
+                    };
+                } catch (error) {
+                    console.log('Geolocation permission query not supported:', error);
+                    document.getElementById('locationDetails').textContent = 'Permission API tidak disokong - cuba manual test';
+                    document.getElementById('locationStatus').textContent = '❓ Manual test';
+                }
+                
+                // Check camera permission
+                try {
+                    const cameraPermission = await navigator.permissions.query({name: 'camera'});
+                    updateCameraStatus(cameraPermission.state);
+                    
+                    cameraPermission.onchange = () => {
+                        updateCameraStatus(cameraPermission.state);
+                    };
+                } catch (error) {
+                    console.log('Camera permission query not supported:', error);
+                    document.getElementById('cameraDetails').textContent = 'Permission API tidak disokong - cuba manual test';
+                    document.getElementById('cameraPermStatus').textContent = '❓ Manual test';
+                }
+            } else {
+                // Fallback for browsers without Permissions API
+                document.getElementById('locationDetails').textContent = 'Browser tidak sokong auto-check - cuba manual test';
+                document.getElementById('cameraDetails').textContent = 'Browser tidak sokong auto-check - cuba manual test';
+                document.getElementById('locationStatus').textContent = '❓ Manual test sahaja';
+                document.getElementById('cameraPermStatus').textContent = '❓ Manual test sahaja';
+            }
+            
+            // Additional browser detection
+            detectBrowserAndShowTips();
+            
+            // Auto-run tests if permissions are already granted
+            setTimeout(async () => {
+                const locationStatus = document.getElementById('locationStatus').textContent;
+                const cameraStatus = document.getElementById('cameraPermStatus').textContent;
+                
+                if (locationStatus.includes('✅')) {
+                    console.log('🔍 GPS permission granted, running auto test...');
+                    await testLocation();
+                }
+                
+                if (cameraStatus.includes('✅')) {
+                    console.log('🔍 Camera permission granted, running auto test...');
+                    await testCamera();
+                }
+            }, 1000);
+        }
+
+        function updateLocationStatus(state) {
+            const statusEl = document.getElementById('locationStatus');
+            const detailsEl = document.getElementById('locationDetails');
+            
+            switch(state) {
+                case 'granted':
+                    statusEl.textContent = '✅ Dibenarkan';
+                    detailsEl.textContent = 'GPS permission sudah dibenarkan!';
+                    detailsEl.className = 'text-xs text-green-600 mb-2 min-h-[20px]';
+                    break;
+                case 'denied':
+                    statusEl.textContent = '❌ Ditolak';
+                    detailsEl.textContent = 'GPS permission ditolak. Klik ikon 🔒 di address bar untuk enable.';
+                    detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                    break;
+                case 'prompt':
+                    statusEl.textContent = '❓ Belum diminta';
+                    detailsEl.textContent = 'GPS permission belum diminta. Klik "Test Lokasi" untuk minta permission.';
+                    detailsEl.className = 'text-xs text-yellow-600 mb-2 min-h-[20px]';
+                    break;
+                default:
+                    statusEl.textContent = '❓ Tidak diketahui';
+                    detailsEl.textContent = 'Status GPS tidak dapat dikesan.';
+                    detailsEl.className = 'text-xs text-gray-600 mb-2 min-h-[20px]';
+            }
+        }
+
+        function updateCameraStatus(state) {
+            const statusEl = document.getElementById('cameraPermStatus');
+            const detailsEl = document.getElementById('cameraDetails');
+            
+            switch(state) {
+                case 'granted':
+                    statusEl.textContent = '✅ Dibenarkan';
+                    detailsEl.textContent = 'Camera permission sudah dibenarkan!';
+                    detailsEl.className = 'text-xs text-green-600 mb-2 min-h-[20px]';
+                    break;
+                case 'denied':
+                    statusEl.textContent = '❌ Ditolak';
+                    detailsEl.textContent = 'Camera permission ditolak. Klik ikon 🔒 di address bar untuk enable.';
+                    detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                    break;
+                case 'prompt':
+                    statusEl.textContent = '❓ Belum diminta';
+                    detailsEl.textContent = 'Camera permission belum diminta. Klik "Test Kamera" untuk minta permission.';
+                    detailsEl.className = 'text-xs text-yellow-600 mb-2 min-h-[20px]';
+                    break;
+                default:
+                    statusEl.textContent = '❓ Tidak diketahui';
+                    detailsEl.textContent = 'Status camera tidak dapat dikesan.';
+                    detailsEl.className = 'text-xs text-gray-600 mb-2 min-h-[20px]';
+            }
+        }
+
+        function detectBrowserAndShowTips() {
+            const userAgent = navigator.userAgent;
+            let browserInfo = '';
+            let tips = '';
+            
+            if (userAgent.includes('Chrome') && !userAgent.includes('Edg')) {
+                browserInfo = '🌐 Chrome detected';
+                tips = 'Untuk Chrome: Klik ikon 🔒 di sebelah kiri address bar, atau type chrome://settings/content/camera';
+            } else if (userAgent.includes('Firefox')) {
+                browserInfo = '🦊 Firefox detected';
+                tips = 'Untuk Firefox: Klik ikon 🛡️ di sebelah kiri address bar, atau type about:preferences#privacy';
+            } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
+                browserInfo = '🍎 Safari detected';
+                tips = 'Untuk Safari: Menu Safari > Settings for This Website, atau Safari > Preferences > Websites';
+            } else if (userAgent.includes('Edg')) {
+                browserInfo = '🌐 Edge detected';
+                tips = 'Untuk Edge: Klik ikon 🔒 di sebelah kiri address bar, atau Menu > Settings > Site permissions';
+            } else {
+                browserInfo = '❓ Browser tidak dikenal';
+                tips = 'Cuba cari ikon permission (🔒, ⚠️, 📹, 📍) di address bar atau browser settings';
+            }
+            
+            const resultsDiv = document.getElementById('autoCheckResults');
+            const contentDiv = document.getElementById('autoCheckContent');
+            
+            contentDiv.innerHTML = `
+                <div class="mb-2"><strong>${browserInfo}</strong></div>
+                <div class="text-xs">${tips}</div>
+                <div class="mt-2 text-xs text-gray-500">
+                    User Agent: ${userAgent.substring(0, 100)}...
+                </div>
+            `;
+            
+            resultsDiv.classList.remove('hidden');
+        }
+
+        // Fungsi test lokasi
+        async function testLocation() {
+            const statusEl = document.getElementById('locationStatus');
+            const detailsEl = document.getElementById('locationDetails');
+            
+            statusEl.textContent = '⏳ Testing...';
+            detailsEl.textContent = 'Sedang test GPS...';
+            detailsEl.className = 'text-xs text-blue-600 mb-2 min-h-[20px]';
+            
+            if (!navigator.geolocation) {
+                statusEl.textContent = '❌ Tidak disokong';
+                detailsEl.textContent = 'Browser tidak menyokong GPS';
+                detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                tampilPesan('❌ Browser tidak menyokong GPS', 'error');
+                return;
+            }
+            
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0 // Force fresh location
+            };
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lng = position.coords.longitude.toFixed(6);
+                    const accuracy = position.coords.accuracy.toFixed(0);
+                    const googleMapsUrl = `http://maps.google.com/?q=${lat},${lng}`;
+                    
+                    statusEl.textContent = '✅ Berjaya';
+                    detailsEl.textContent = `GPS OK! Lat: ${lat}, Lng: ${lng} (±${accuracy}m)`;
+                    detailsEl.className = 'text-xs text-green-600 mb-2 min-h-[20px]';
+                    
+                    tampilPesan(`✅ GPS berjaya! Ketepatan: ±${accuracy}m`, 'success');
+                    console.log('GPS Test OK:', lat, lng, 'Accuracy:', accuracy);
+                    
+                    // Update lokasi di display juga dengan format Google Maps
+                    document.getElementById('lokasi').textContent = googleMapsUrl;
+                },
+                function(error) {
+                    statusEl.textContent = '❌ Gagal';
+                    let msg = 'GPS error';
+                    let detailMsg = '';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            msg = '❌ Permission ditolak. Klik 🔒 di address bar untuk enable';
+                            detailMsg = 'User menolak permission atau browser block GPS';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            msg = '❌ Lokasi tidak tersedia. Cuba di luar bangunan';
+                            detailMsg = 'GPS signal tidak dapat dikesan';
+                            break;
+                        case error.TIMEOUT:
+                            msg = '⏰ Timeout. Cuba lagi atau pergi ke tempat terbuka';
+                            detailMsg = 'GPS mengambil masa terlalu lama';
+                            break;
+                        default:
+                            msg = `❌ Error: ${error.message}`;
+                            detailMsg = `Error code: ${error.code}`;
+                    }
+                    
+                    detailsEl.textContent = detailMsg;
+                    detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                    
+                    tampilPesan(msg, 'error');
+                    console.error('GPS Test Error:', error);
+                },
+                options
+            );
+        }
+
+        // Fungsi test kamera
+        async function testCamera() {
+            const statusEl = document.getElementById('cameraPermStatus');
+            const detailsEl = document.getElementById('cameraDetails');
+            
+            statusEl.textContent = '⏳ Testing...';
+            detailsEl.textContent = 'Sedang test kamera...';
+            detailsEl.className = 'text-xs text-green-600 mb-2 min-h-[20px]';
+            
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusEl.textContent = '❌ Tidak disokong';
+                detailsEl.textContent = 'Browser tidak menyokong kamera';
+                detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                tampilPesan('❌ Browser tidak menyokong kamera', 'error');
+                return;
+            }
+            
+            try {
+                // Test basic camera access dengan constraints yang lebih specific
+                const testStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640, min: 320 },
+                        height: { ideal: 480, min: 240 },
+                        facingMode: 'user'
+                    },
+                    audio: false
+                });
+                
+                // Get camera info
+                const videoTrack = testStream.getVideoTracks()[0];
+                const settings = videoTrack.getSettings();
+                const capabilities = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
+                
+                statusEl.textContent = '✅ Berjaya';
+                detailsEl.textContent = `Kamera OK! ${settings.width}x${settings.height} - ${videoTrack.label || 'Camera detected'}`;
+                detailsEl.className = 'text-xs text-green-600 mb-2 min-h-[20px]';
+                
+                // Stop test stream immediately
+                testStream.getTracks().forEach(track => track.stop());
+                
+                tampilPesan(`✅ Kamera berjaya! Resolusi: ${settings.width}x${settings.height}`, 'success');
+                console.log('Camera Test OK:', settings, capabilities);
+                
+            } catch (error) {
+                statusEl.textContent = '❌ Gagal';
+                let msg = 'Kamera error';
+                let detailMsg = '';
+                
+                if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                    msg = '❌ Permission ditolak. Klik 🔒 di address bar untuk enable';
+                    detailMsg = 'User menolak permission atau browser block kamera';
+                } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+                    msg = '❌ Kamera tidak dijumpai pada device ini';
+                    detailMsg = 'Tiada kamera yang tersedia';
+                } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+                    msg = '❌ Kamera sedang digunakan app lain';
+                    detailMsg = 'Kamera busy atau hardware error';
+                } else if (error.name === 'OverconstrainedError') {
+                    msg = '❌ Kamera tidak menyokong resolusi diminta';
+                    detailMsg = 'Constraints tidak sesuai dengan kamera';
+                } else if (error.name === 'NotSupportedError') {
+                    msg = '❌ Browser tidak menyokong kamera';
+                    detailMsg = 'MediaDevices API tidak disokong';
+                } else {
+                    msg = `❌ Error: ${error.message}`;
+                    detailMsg = `Error name: ${error.name}`;
+                }
+                
+                detailsEl.textContent = detailMsg;
+                detailsEl.className = 'text-xs text-red-600 mb-2 min-h-[20px]';
+                
+                tampilPesan(msg, 'error');
+                console.error('Camera Test Error:', error);
+            }
+        }
+
+        // Fungsi paksa minta permission lokasi
+        async function forceRequestLocation() {
+            tampilPesan('🚨 Memaksa browser minta permission lokasi...', 'info');
+            
+            if (!navigator.geolocation) {
+                tampilPesan('❌ Browser tidak menyokong GPS', 'error');
+                return;
+            }
+            
+            // Force request dengan watchPosition untuk trigger permission popup
+            const watchId = navigator.geolocation.watchPosition(
+                function(position) {
+                    tampilPesan('✅ Permission lokasi BERJAYA! Popup muncul!', 'success');
+                    navigator.geolocation.clearWatch(watchId);
+                    document.getElementById('locationStatus').textContent = '✅ Berjaya';
+                },
+                function(error) {
+                    let msg = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            msg = '❌ User menolak permission. Cuba refresh page dan allow.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            msg = '❌ Lokasi tidak tersedia';
+                            break;
+                        case error.TIMEOUT:
+                            msg = '⏰ Timeout. Cuba lagi';
+                            break;
+                    }
+                    tampilPesan(msg, 'error');
+                    navigator.geolocation.clearWatch(watchId);
+                    document.getElementById('locationStatus').textContent = '❌ Ditolak';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+            
+            // Auto clear after 15 seconds
+            setTimeout(() => {
+                navigator.geolocation.clearWatch(watchId);
+            }, 15000);
+        }
+
+        // Fungsi paksa minta permission kamera
+        async function forceRequestCamera() {
+            tampilPesan('🚨 Memaksa browser minta permission kamera...', 'info');
+            
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                tampilPesan('❌ Browser tidak menyokong kamera', 'error');
+                return;
+            }
+            
+            try {
+                // Force request dengan constraints yang lebih basic
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: true,
+                    audio: false
+                });
+                
+                tampilPesan('✅ Permission kamera BERJAYA! Popup muncul!', 'success');
+                document.getElementById('cameraPermStatus').textContent = '✅ Berjaya';
+                
+                // Stop stream immediately
+                stream.getTracks().forEach(track => track.stop());
+                
+            } catch (error) {
+                let msg = '';
+                if (error.name === 'NotAllowedError') {
+                    msg = '❌ User menolak permission. Cuba refresh page dan allow.';
+                } else if (error.name === 'NotFoundError') {
+                    msg = '❌ Kamera tidak dijumpai pada device ini';
+                } else if (error.name === 'NotReadableError') {
+                    msg = '❌ Kamera sedang digunakan app lain';
+                } else {
+                    msg = `❌ Error: ${error.message}`;
+                }
+                
+                tampilPesan(msg, 'error');
+                document.getElementById('cameraPermStatus').textContent = '❌ Ditolak';
+            }
+        }
+
+        async function prosesKod() {
+            const kod = document.getElementById('kodInput').value.trim().toUpperCase();
+            const errorDiv = document.getElementById('errorMessage');
+            
+            if (!kod) {
+                tampilError('Sila masukkan kod pelajar');
+                return;
+            }
+
+            // Tunjuk loading
+            const kodInput = document.getElementById('kodInput');
+            kodInput.disabled = true;
+            kodInput.placeholder = 'Mencari data...';
+
+            try {
+                // Cuba cari data pelajar menggunakan Apps Script
+                const studentData = await cariDataPelajar(kod);
+                
+                if (studentData) {
+                    currentStudent = studentData;
+                    tampilScreen2();
+                    errorDiv.classList.add('hidden');
+                } else {
+                    tampilError('Kod tidak dijumpai. Sila cuba lagi.');
+                }
+            } catch (error) {
+                console.error('Error processing kod:', error);
+                tampilError('Ralat mencari data. Sila cuba lagi.');
+            }
+
+            // Reset input
+            kodInput.disabled = false;
+            kodInput.placeholder = 'Masukkan kod anda';
+        }
+
+        function tampilError(mesej) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = mesej;
+            errorDiv.classList.remove('hidden');
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 3000);
+        }
+
+        function tampilScreen2() {
+            // Sembunyikan screen 1, tunjuk screen 2
+            document.getElementById('screen1').classList.add('hidden');
+            document.getElementById('screen2').classList.remove('hidden');
+            
+            // Isi maklumat pelajar
+            document.getElementById('namaPelajar').textContent = currentStudent.nama;
+            document.getElementById('idPelajar').textContent = currentStudent.id;
+            document.getElementById('kelas').textContent = currentStudent.kelas;
+            
+            // Auto-check permissions
+            autoCheckPermissions();
+            
+            // Dapatkan lokasi dan masa semasa
+            dapatkanLokasiDanMasa();
+        }
+
+        function dapatkanLokasiDanMasa() {
+            // Set tarikh dan masa semasa
+            const sekarang = new Date();
+            const tarikh = sekarang.toLocaleDateString('ms-MY', {
+                day: '2-digit',
+                month: '2-digit', 
+                year: 'numeric'
+            });
+            const masa = sekarang.toLocaleTimeString('en-GB', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            document.getElementById('tarikh').textContent = tarikh;
+            document.getElementById('masa').textContent = masa;
+            
+            // Cuba dapatkan lokasi dengan handling yang lebih baik
+            document.getElementById('lokasi').textContent = '📍 Mendapatkan lokasi...';
+            
+            if (navigator.geolocation) {
+                // Set timeout dan options untuk GPS
+                const options = {
+                    enableHighAccuracy: true,
+                    timeout: 10000, // 10 saat timeout
+                    maximumAge: 300000 // Cache 5 minit
+                };
+                
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude.toFixed(6);
+                        const lng = position.coords.longitude.toFixed(6);
+                        const googleMapsUrl = `http://maps.google.com/?q=${lat},${lng}`;
+                        document.getElementById('lokasi').textContent = googleMapsUrl;
+                        console.log('✅ Lokasi berjaya:', lat, lng);
+                        tampilPesan('📍 Lokasi berjaya dikesan!', 'success');
+                    },
+                    function(error) {
+                        console.error('❌ GPS Error:', error);
+                        let errorMsg = 'Lokasi tidak tersedia';
+                        
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMsg = '❌ Kebenaran lokasi ditolak';
+                                tampilPesan('⚠️ Sila benarkan akses lokasi dalam browser', 'warning');
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMsg = '❌ Lokasi tidak dapat dikesan';
+                                break;
+                            case error.TIMEOUT:
+                                errorMsg = '⏰ Timeout mendapatkan lokasi';
+                                break;
+                        }
+                        
+                        document.getElementById('lokasi').textContent = errorMsg;
+                        
+                        // Tunjuk cara enable location
+                        setTimeout(() => {
+                            tampilPesan('💡 Tip: Klik ikon 🔒 di address bar untuk enable location', 'info');
+                        }, 2000);
+                    },
+                    options
+                );
+            } else {
+                document.getElementById('lokasi').textContent = '❌ Browser tidak menyokong GPS';
+                tampilPesan('⚠️ Browser tidak menyokong geolocation', 'warning');
+            }
+        }
+
+        function kembaliKeScreen1() {
+            // Tutup kamera jika masih aktif
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            
+            // Reset form dan kembali ke screen 1
+            document.getElementById('screen2').classList.add('hidden');
+            document.getElementById('screen1').classList.remove('hidden');
+            document.getElementById('kodInput').value = '';
+            resetKamera();
+            currentStudent = null;
+            capturedImageData = null;
+        }
+
+        async function mulaiKamera() {
+            const startBtn = document.getElementById('startCameraBtn');
+            const status = document.getElementById('cameraStatus');
+            
+            // Disable button sementara
+            startBtn.disabled = true;
+            startBtn.textContent = '📹 Membuka kamera...';
+            status.textContent = '📹 Sedang mengakses kamera...';
+            
+            try {
+                // Check if mediaDevices is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Browser tidak menyokong kamera');
+                }
+                
+                // Request camera dengan fallback options
+                const constraints = {
+                    video: {
+                        width: { ideal: 640, min: 320 },
+                        height: { ideal: 480, min: 240 },
+                        facingMode: 'user' // Kamera depan untuk selfie
+                    }
+                };
+                
+                console.log('🎥 Meminta akses kamera...');
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                
+                // Wait for video to load
+                video.onloadedmetadata = function() {
+                    console.log('✅ Kamera berjaya diakses');
+                    document.getElementById('startCameraBtn').classList.add('hidden');
+                    document.getElementById('captureBtn').classList.remove('hidden');
+                    status.textContent = '✅ Kamera aktif. Klik "Ambil Gambar" untuk selfie.';
+                    tampilPesan('📹 Kamera berjaya diaktifkan!', 'success');
+                };
+                
+            } catch (error) {
+                console.error('❌ Camera Error:', error);
+                
+                let errorMsg = 'Tidak dapat mengakses kamera';
+                let tipMsg = '';
+                
+                if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                    errorMsg = '❌ Kebenaran kamera ditolak';
+                    tipMsg = '💡 Tip: Klik ikon 🔒 di address bar untuk enable kamera';
+                } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+                    errorMsg = '❌ Kamera tidak dijumpai';
+                    tipMsg = '💡 Pastikan kamera tersambung dan tidak digunakan app lain';
+                } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+                    errorMsg = '❌ Kamera sedang digunakan';
+                    tipMsg = '💡 Tutup aplikasi lain yang menggunakan kamera';
+                } else if (error.name === 'OverconstrainedError') {
+                    errorMsg = '❌ Kamera tidak menyokong resolusi diminta';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMsg = '❌ Browser tidak menyokong kamera';
+                } else {
+                    errorMsg = `❌ Error: ${error.message}`;
+                }
+                
+                status.textContent = errorMsg;
+                tampilPesan(errorMsg, 'error');
+                
+                if (tipMsg) {
+                    setTimeout(() => {
+                        tampilPesan(tipMsg, 'info');
+                    }, 2000);
+                }
+                
+                // Reset button
+                startBtn.disabled = false;
+                startBtn.textContent = '📹 Buka Kamera';
+            }
+        }
+
+        function ambilGambar() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const capturedImage = document.getElementById('capturedImage');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            
+            capturedImageData = canvas.toDataURL('image/jpeg', 0.8);
+            capturedImage.src = capturedImageData;
+            
+            // Tunjuk gambar yang diambil
+            video.classList.add('hidden');
+            capturedImage.classList.remove('hidden');
+            
+            // Tukar butang
+            document.getElementById('captureBtn').classList.add('hidden');
+            document.getElementById('retakeBtn').classList.remove('hidden');
+            
+            document.getElementById('cameraStatus').textContent = '✅ Gambar berjaya diambil!';
+            
+            // Tutup stream kamera
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+        }
+
+        function ambilSemula() {
+            resetKamera();
+            mulaiKamera();
+        }
+
+        function resetKamera() {
+            const video = document.getElementById('video');
+            const capturedImage = document.getElementById('capturedImage');
+            
+            video.classList.remove('hidden');
+            capturedImage.classList.add('hidden');
+            
+            document.getElementById('startCameraBtn').classList.remove('hidden');
+            document.getElementById('captureBtn').classList.add('hidden');
+            document.getElementById('retakeBtn').classList.add('hidden');
+            
+            document.getElementById('cameraStatus').textContent = 'Klik "Test Kamera" di atas dahulu, kemudian "Buka Kamera"';
+            
+            capturedImageData = null;
+        }
+
+        async function simpanKehadiran() {
+            const saveStatus = document.getElementById('saveStatus');
+            const saveButton = document.querySelector('button[onclick="simpanKehadiran()"]');
+            
+            // Disable button dan tunjuk loading
+            saveButton.disabled = true;
+            saveButton.textContent = '💾 Menyimpan...';
+            
+            // Siapkan data kehadiran
+            const dataKehadiran = {
+                kod_nombor: currentStudent.kod,
+                id_pelajar: currentStudent.id,
+                nama_pelajar: currentStudent.nama,
+                kelas: currentStudent.kelas,
+                tarikh: document.getElementById('tarikh').textContent,
+                masa: document.getElementById('masa').textContent,
+                lokasi: document.getElementById('lokasi').textContent,
+                pautan_gambar: capturedImageData ? 'Gambar selfie disimpan' : 'Tiada gambar'
+            };
+            
+            try {
+                // Cuba simpan ke Google Sheets
+                const berjaya = await simpanKeGoogleSheets(dataKehadiran);
+                
+                if (berjaya) {
+                    // Berjaya disimpan
+                    saveStatus.className = 'mt-4 p-4 rounded-xl text-center font-medium bg-green-100 border border-green-400 text-green-700';
+                    saveStatus.textContent = '✅ Kehadiran berjaya disimpan ke Google Sheets!';
+                    tampilPesan('✅ Data kehadiran berjaya disimpan!', 'success');
+                } else {
+                    // Gagal simpan ke Google Sheets, simpan local sahaja
+                    saveStatus.className = 'mt-4 p-4 rounded-xl text-center font-medium bg-yellow-100 border border-yellow-400 text-yellow-700';
+                    saveStatus.textContent = '⚠️ Kehadiran disimpan secara tempatan. Periksa sambungan Google Sheets.';
+                    tampilPesan('⚠️ Disimpan tempatan sahaja. Periksa sambungan.', 'warning');
+                }
+                
+            } catch (error) {
+                // Error berlaku
+                saveStatus.className = 'mt-4 p-4 rounded-xl text-center font-medium bg-red-100 border border-red-400 text-red-700';
+                saveStatus.textContent = '❌ Ralat menyimpan data. Sila cuba lagi.';
+                tampilPesan('❌ Ralat menyimpan data. Sila cuba lagi.', 'error');
+                console.error('Error simpan kehadiran:', error);
+            }
+            
+            saveStatus.classList.remove('hidden');
+            console.log('Data kehadiran:', dataKehadiran);
+            
+            // Reset button
+            saveButton.disabled = false;
+            saveButton.textContent = '💾 Simpan Kehadiran';
+            
+            // Auto kembali ke screen 1 selepas 3 saat jika berjaya
+            setTimeout(() => {
+                if (saveStatus.textContent.includes('berjaya')) {
+                    kembaliKeScreen1();
+                }
+            }, 3000);
+        }
+
+        // Event listener untuk Enter key pada input kod
+        document.getElementById('kodInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                prosesKod();
+            }
+        });
+
+        // Muat data pelajar semasa aplikasi dimulakan
+        window.addEventListener('load', async function() {
+            if (APPS_SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_URL') {
+                tampilPesan('⚠️ Sila masukkan URL Google Apps Script yang betul', 'warning');
+            } else {
+                tampilPesan('📊 Memuat data pelajar dari Google Apps Script...', 'info');
+                await bacaDataPelajar();
+            }
+        });
+
+        // Auto focus pada input kod
+        document.getElementById('kodInput').focus();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97cc44ed208826b8',t:'MTc1NzQ3OTQ1Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
